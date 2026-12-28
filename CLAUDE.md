@@ -4,11 +4,12 @@ A service that turns a hotel's structured events and free-text night logs into a
 
 ## Commands
 
-- `npm test` runs all tests; `node --test test/prose.test.ts` runs one file.
+- `npm test` runs all tests; `npm run test:server` and `npm run test:web` run one side, and `node --test test/prose.test.ts` one file.
+- `npm run build` builds the browser view into `dist/`; `npm run dev:web` serves it with live reload, passing API calls to port 3000.
 - `npm run typecheck` checks types.
 - `npm start` runs the server on port 3000, reading `.env`.
 
-Node 22.18+ runs the TypeScript directly, so there is no build step. Use `.ts` in import paths and only erasable syntax (no enums or parameter properties).
+Node 22.18+ runs the TypeScript directly, so the server has no build step. Use `.ts` in import paths and only erasable syntax (no enums or parameter properties).
 
 ## Code
 
@@ -20,7 +21,8 @@ Node 22.18+ runs the TypeScript directly, so there is no build step. Use `.ts` i
 - `src/check.ts` checks a model answer against its sources.
 - `src/handover.ts` runs the pipeline: collect, ask, check, retry, derive `state`.
 - `src/claude.ts` calls the Claude API. Tests use a fake model instead.
-- `src/app.ts` holds the routes, cache, error responses and logging; `src/server.ts` starts it.
+- `src/app.ts` holds the routes, cache, error responses and logging; `src/server.ts` starts it and serves `dist/`.
+- `web/` holds the React browser view. It may import types from `src/`, but at runtime only `src/time.ts`.
 
 `PLAN.md` lists the parts not built yet.
 

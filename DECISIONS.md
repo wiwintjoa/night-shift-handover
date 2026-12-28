@@ -11,9 +11,27 @@ All times are UTC+08:00. Budget: 2 hours of focused work in one sitting.
 
 ## What I built and what I skipped
 
-*Final version at the end of the build; current progress is in `README.md`.*
+A `POST /handover` endpoint and a small browser view over the same endpoint. Current progress is in `README.md`.
 
-Known limits so far:
+Main tradeoffs:
+
+| Choice | Why | What it costs |
+|---|---|---|
+| The model groups and words; code decides dates, scope and `state` | The risky parts are predictable and testable | The model can still group records wrongly |
+| One model call for the whole history | Simple, and it can link records across nights and languages | Will not scale to months of history |
+| Check numbers, dates and names, not meaning | Catches the costliest inventions, such as amounts and rooms, without a second model | A wrong claim in ordinary words can pass, so sources stay one click away |
+| Show the original entry when wording fails the check | The manager still gets the fact | That item is less readable |
+| Fail with `502` when the structure is wrong | A missing handover is safer than a misleading one | The manager has to retry |
+| Cache in memory only | Repeated requests agree, with nothing to operate | Lost on restart; not shared between instances |
+
+Skipped on purpose:
+
+- **Database and saved handovers:** each request carries its full input, so none is needed yet.
+- **Login and rate limits:** needed before real guest data is used. Until then, a spending limit on the API key caps the cost.
+- **Choosing a hotel or uploading data in the browser:** the page shows the supplied sample; other feeds go through the API.
+- **Visual polish:** the page is plain, and only urgency and doubts stand out.
+
+Known limits:
 
 - The hotel timezone must be an offset such as `+08:00`, as in the supplied data. Names such as `Asia/Singapore` are rejected with a clear message.
 - Night-log headings with dates like `27/05/2026` are ambiguous, so their entries are kept but flagged as undated.
@@ -54,7 +72,11 @@ Limits: the wording check covers numbers and names, not meaning. A wrong claim m
 
 ## Hours 3–6
 
-*To write at the end.*
+1. Build a small set of nights with known correct handovers and run it on every prompt or model change.
+2. Add login and rate limits, and agree how long guest data may be kept.
+3. Store each handover with its input, so that a bad one can be replayed and the next night can build on it.
+4. Let the manager mark an item as wrong or done. The day team's work is invisible today.
+5. Send an alert when a hotel's handover fails or its feed is empty.
 
 ## One thing that surprised me
 

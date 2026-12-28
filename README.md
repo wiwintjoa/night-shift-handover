@@ -6,17 +6,17 @@ Built for the Vouch full stack assessment. The requirements are in [BRIEF.md](BR
 
 ## Status
 
-In progress. Input validation, shift filtering, log splitting, the model step and the grounding checks are written and tested with a fake model. The real model has not been run yet. `POST /handover` works with the fake model. The browser view and the deployment are not built yet. [PLAN.md](PLAN.md) has the build order.
+In progress. Input validation, shift filtering, log splitting, the model step and the grounding checks are written and tested with a fake model. The real model has not been run yet. `POST /handover` and the browser view work with the fake model. Nothing is deployed yet. [PLAN.md](PLAN.md) has the build order.
 
 ## Tech stack
 
 | Part | Choice | Status |
 |---|---|---|
 | Language | TypeScript, run directly by Node.js 22.18+ | In use |
-| Tests | Node's built-in test runner | In use |
+| Tests | Node's built-in test runner; Vitest for the browser view | In use |
 | HTTP server | Hono | In use |
 | Model | Claude API, behind a small interface so tests can use a fake | Written, not yet run against the API |
-| Browser view | React and Tailwind CSS, built with Vite | Planned |
+| Browser view | React and Tailwind CSS, built with Vite | In use |
 | Hosting | Vercel | Planned |
 
 ## Folder structure
@@ -34,7 +34,11 @@ src/
   claude.ts      Calls the Claude API
   app.ts         HTTP routes, caching, error responses and logging
   server.ts      Starts the server
-test/            Tests, with a fake model for the generation step
+web/
+  App.tsx        The browser view
+  feed.ts        Loads the sample feed and calls the API
+  App.test.tsx   Browser view tests
+test/            Server tests, with a fake model for the generation step
 ```
 
 ## API
@@ -56,11 +60,19 @@ Each request writes one JSON line with the hotel, morning, outcome, duration, nu
 
 ## Run it
 
-Copy `.env.example` to `.env`, add an Anthropic API key, then run `npm start`. The server listens on port 3000.
+Copy `.env.example` to `.env`, add an Anthropic API key, then:
+
+```sh
+npm install
+npm run build
+npm start
+```
+
+Open http://localhost:3000. The browser view sends the sample data in `data/`; a link such as `/?morning=2026-05-30` opens one morning directly. To work on the view with live reload, also run `npm run dev:web`.
 
 ## Run the tests
 
-Requires Node.js 22.18 or later. There is no build step.
+Requires Node.js 22.18 or later. The server needs no build step; only the browser view does.
 
 ```sh
 npm install
