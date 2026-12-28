@@ -23,11 +23,12 @@ Main tradeoffs:
 | Show the original entry when wording fails the check | The manager still gets the fact | That item is less readable |
 | Fail with `502` when the structure is wrong | A missing handover is safer than a misleading one | The manager has to retry |
 | Cache in memory only | Repeated requests agree, with nothing to operate | Lost on restart; not shared between instances |
+| Deploy one container instead of a split frontend and API | The tested server is exactly what runs online, on any host | Vercel's container support is in beta, and a first request after a quiet period is slower |
 
 Skipped on purpose:
 
 - **Database and saved handovers:** each request carries its full input, so none is needed yet.
-- **Login and rate limits:** needed before real guest data is used. Until then, a spending limit on the API key caps the cost.
+- **Login and rate limits:** needed before real guest data is used. Until then, the public URL can spend API credit, so request size is limited to 200 KB and the API key should have a low spending limit.
 - **Choosing a hotel or uploading data in the browser:** the page shows the supplied sample; other feeds go through the API.
 - **Visual polish:** the page is plain, and only urgency and doubts stand out.
 

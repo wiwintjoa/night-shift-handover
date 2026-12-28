@@ -17,7 +17,7 @@ In progress. Input validation, shift filtering, log splitting, the model step an
 | HTTP server | Hono | In use |
 | Model | Claude API, behind a small interface so tests can use a fake | Written, not yet run against the API |
 | Browser view | React and Tailwind CSS, built with Vite | In use |
-| Hosting | Vercel | Planned |
+| Hosting | Vercel, running the container in `Dockerfile.vercel` | Prepared, not deployed |
 
 ## Folder structure
 
@@ -49,7 +49,7 @@ test/            Server tests, with a fake model for the generation step
 |---|---|
 | 200 | A handover. An empty feed returns no items and a warning |
 | 400 | Invalid JSON, field, date or timestamp; the message names the field |
-| 413 | Body larger than 1 MB |
+| 413 | Body larger than 200 KB |
 | 502 | The handover could not be generated or verified; safe to retry |
 
 Errors have the form `{ "error": { "code", "message" }, "requestId" }`. Beyond the required fields, items also have `action` (a suggestion) and `flags` (doubts), and the response lists `notItems`, the prose entries judged to need no item.
@@ -69,6 +69,17 @@ npm start
 ```
 
 Open http://localhost:3000. The browser view sends the sample data in `data/`; a link such as `/?morning=2026-05-30` opens one morning directly. To work on the view with live reload, also run `npm run dev:web`.
+
+## Deploy
+
+`Dockerfile.vercel` holds the page and the API in one container. To try it locally:
+
+```sh
+docker build -f Dockerfile.vercel -t handover .
+docker run --rm -p 8080:80 --env-file .env -e PORT=80 handover
+```
+
+To deploy, sign in with `npx vercel login`, link the project with `npx vercel link`, add the key with `npx vercel env add ANTHROPIC_API_KEY production`, then run `npx vercel deploy --prod`.
 
 ## Run the tests
 

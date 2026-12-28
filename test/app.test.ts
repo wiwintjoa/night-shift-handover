@@ -64,7 +64,7 @@ test("rejects bad input with 400, saying why, and logs which hotel", async () =>
 
 test("rejects bodies that are too large with 413", async () => {
   const { post, logs } = setup();
-  assert.equal((await post(body({ proseText: "x".repeat(1_100_000) }))).status, 413);
+  assert.equal((await post(body({ proseText: "x".repeat(200_000) }))).status, 413);
   assert.equal(logs[0]?.outcome, "too_large");
 });
 

@@ -6,7 +6,8 @@ import { InputError, parseRequest, type HandoverRequest } from "./input.ts";
 import { PRIORITIES, type Model } from "./model.ts";
 import { isCalendarDate } from "./time.ts";
 
-const MAX_BODY_BYTES = 1_000_000;
+/** Over ten times the sample week. Every accepted byte is paid for as model input. */
+const MAX_BODY_BYTES = 200_000;
 const MAX_CACHED = 50;
 
 /** One line per request: which hotel, which night, what happened and why. Never holds log text or guest names. */

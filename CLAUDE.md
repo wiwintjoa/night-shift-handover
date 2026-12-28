@@ -7,6 +7,7 @@ A service that turns a hotel's structured events and free-text night logs into a
 - `npm test` runs all tests; `npm run test:server` and `npm run test:web` run one side, and `node --test test/prose.test.ts` one file.
 - `npm run build` builds the browser view into `dist/`; `npm run dev:web` serves it with live reload, passing API calls to port 3000.
 - `npm run typecheck` checks types.
+- `Dockerfile.vercel` is what gets deployed: the server plus the built page.
 - `npm start` runs the server on port 3000, reading `.env`.
 
 Node 22.18+ runs the TypeScript directly, so the server has no build step. Use `.ts` in import paths and only erasable syntax (no enums or parameter properties).
