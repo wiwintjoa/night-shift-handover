@@ -5,8 +5,10 @@ import { ANSWER_SCHEMA, ModelError, type Model } from "./model.ts";
 const CALL_TIMEOUT_MS = 120_000;
 
 /** Calls Claude. Credentials come from the environment. The caller retries failed calls. */
-export function claudeModel(client = new Anthropic({ maxRetries: 0 }), timeoutMs = CALL_TIMEOUT_MS): Model {
+export function claudeModel(client?: Anthropic, timeoutMs = CALL_TIMEOUT_MS): Model {
   return async ({ system, user }) => {
+    // Created on first use, so missing credentials fail the request and are logged, not the whole server.
+    client ??= new Anthropic({ maxRetries: 0 });
     const message = await client.beta.messages
       .stream({
         model: "claude-opus-5-6",

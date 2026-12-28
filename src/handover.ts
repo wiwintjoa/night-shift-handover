@@ -30,6 +30,8 @@ export interface Handover {
 export interface Trace {
   records: number;
   attempts: number;
+  /** Items where some wording was replaced or left out because it could not be verified. */
+  unverifiedItems: number;
   issues: { attempt: number; code: string; refs: string[] }[];
 }
 
@@ -106,11 +108,12 @@ async function askModel(request: HandoverRequest, records: SourceRecord[], model
 export async function generateHandover(request: HandoverRequest, model: Model): Promise<{ handover: Handover; trace: Trace }> {
   const { morningDate } = request;
   const { records, warnings } = collectRecords(request);
-  const trace: Trace = { records: records.length, attempts: 0, issues: [] };
+  const trace: Trace = { records: records.length, attempts: 0, unverifiedItems: 0, issues: [] };
   const handover: Handover = { morningDate, items: [], notItems: [], sources: {}, warnings };
   if (!records.length) return { handover, trace };
 
   const { answer, unverified } = await askModel(request, records, model, trace);
+  trace.unverifiedItems = unverified.size;
   const byId = new Map(records.map((r) => [r.id, r]));
   const rank = (i: Item) => PRIORITIES.indexOf(i.priority) * STATES.length + STATES.indexOf(i.state);
   handover.items = answer.threads

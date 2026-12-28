@@ -6,6 +6,7 @@ A service that turns a hotel's structured events and free-text night logs into a
 
 - `npm test` runs all tests; `node --test test/prose.test.ts` runs one file.
 - `npm run typecheck` checks types.
+- `npm start` runs the server on port 3000, reading `.env`.
 
 Node 22.18+ runs the TypeScript directly, so there is no build step. Use `.ts` in import paths and only erasable syntax (no enums or parameter properties).
 
@@ -19,6 +20,7 @@ Node 22.18+ runs the TypeScript directly, so there is no build step. Use `.ts` i
 - `src/check.ts` checks a model answer against its sources.
 - `src/handover.ts` runs the pipeline: collect, ask, check, retry, derive `state`.
 - `src/claude.ts` calls the Claude API. Tests use a fake model instead.
+- `src/app.ts` holds the routes, cache, error responses and logging; `src/server.ts` starts it.
 
 `PLAN.md` lists the parts not built yet.
 
@@ -50,4 +52,5 @@ These steps are required, in this order, every time:
 
 - Write the test first.
 - Do not squash or rewrite history; it is part of the deliverable.
+- Logs hold IDs, codes and counts only: no guest names, log text or raw error messages.
 - Never commit secrets. Keys go in `.env`, which is git-ignored.
