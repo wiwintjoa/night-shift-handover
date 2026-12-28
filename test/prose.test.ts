@@ -80,3 +80,45 @@ test("a subheading inside a dated night counts as a log entry", () => {
     ["Room 412 flooding", "2026-05-29"],
   ]);
 });
+
+test("reads only real month names, and never a year as a day", () => {
+  const morning = (heading: string) => logged(`# ${heading}\n\nSafe stuck`)[0]!.morning;
+  for (const heading of ["2 separate leaks", "3 marble tiles", "Night logs May 2026", "June 2026"]) assert.equal(morning(heading), null, heading);
+  assert.equal(morning("Night of 29 Sept 2026"), "2026-09-30");
+  assert.equal(morning("Night of May 29-30, 2026"), "2026-05-30");
+});
+
+test("a date after 'ending' or 'until' is the morning itself", () => {
+  for (const heading of ["Shift ending 30 May 2026", "Night ending 7am 30 May", "Night shift until Saturday 30 May"])
+    assert.equal(logged(`## ${heading}\n\nSafe stuck`)[0]!.morning, "2026-05-30", heading);
+  assert.equal(logged("## Night of 29 May until 7am\n\nSafe stuck")[0]!.morning, "2026-05-30");
+});
+
+test("a date inside a fact does not move entries to another night", () => {
+  const text = "## Night 29-30 May 2026\n### Room 4 checkout 2 June\nNeeds invoice\n### Room 5\nSafe stuck";
+  const entries = logged(text);
+  assert.match(split(text).warnings.join(), /has its own date/);
+  assert.deepEqual(entries.map((e) => e.morning), Array(4).fill("2026-05-30"));
+});
+
+test("a night nested under a dated title keeps its own date, and what follows is undated", () => {
+  for (const heading of ["Night of 27 May", "Date: 27 May", "27 May (Raj)", "Malam 27 Mei", "Evening of 27 May", "1. 27 May"]) {
+    const { entries, warnings } = split(`# Log 25-30 May 2026\n## ${heading}\nLeak\n### Room 5\nSafe\n## Loose page\nFlood`);
+    const dates = entries.filter((e) => !e.context).map((e) => [e.text, e.morning]);
+    assert.deepEqual(dates, [["Leak", "2026-05-28"], ["Room 5", "2026-05-28"], ["Safe", "2026-05-28"], ["Flood", null]], heading);
+    assert.match(warnings.join(), /no readable date/);
+  }
+});
+
+test("a nested night with an impossible date is undated, with a warning", () => {
+  const { entries, warnings } = split("# Log 30 May 2026\n## Night of 31 June\nLeak");
+  assert.equal(entries.at(-1)!.morning, null);
+  assert.match(warnings.join(), /no readable date/);
+});
+
+test("'until' about something else does not change the night, and Indonesian months are read", () => {
+  assert.equal(logged("## Covered until 7am, night of 29 May 2026\nLeak")[0]!.morning, "2026-05-30");
+  assert.equal(logged("## Night of 29 Juni 2026\nLeak")[0]!.morning, "2026-06-30");
+  assert.equal(logged("## Night of 29 Mei 2026\nLeak")[0]!.morning, "2026-05-30");
+  assert.equal(logged("## Night of 30 Agustus 2026\nLeak")[0]!.morning, "2026-08-31");
+});

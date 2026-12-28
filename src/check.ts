@@ -71,7 +71,7 @@ function inOrder(entries: Thread["entries"], records: SourceRecord[]): Thread["e
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-const TIME = /(?<![\d:])(\d{1,2})(?::(\d{2})(?::\d{2})?\s*([ap])\.?m\b\.?|:(\d{2})(?::\d{2})?(?![\d:])|\s*([ap])\.?m\b\.?)/gi;
+const TIME = /(?<![\d:])(\d{1,2})(?:[:.](\d{2})(?::\d{2})?\s*([ap])\.?m\b\.?|:(\d{2})(?::\d{2})?(?![\d:])|\s*([ap])\.?m\b\.?)/gi;
 const month = `(${MONTHS.map((m) => `${m}|${m.slice(0, 3)}`).join("|")})\\b\\.?`;
 const day = "(\\d{1,2})(?:st|nd|rd|th)?";
 const range = `(?:${day}\\s*(?:[-–/]|to|and)\\s*)?`;
@@ -124,7 +124,7 @@ function evidence(records: SourceRecord[]) {
 }
 
 // Capitalised words that are not claims about who, where or when.
-const NEUTRAL = new Set(["mr", "mrs", "ms", "miss", "dr", "i", "room", "rooms", "floor", "guest", "guests", "hotel", "wi", "fi"]);
+const NEUTRAL = new Set(["mr", "mrs", "ms", "miss", "dr", "i", "room", "rooms", "floor", "guest", "guests", "hotel", "wi", "fi", "wifi"]);
 
 /** Numbers, dates, times and names in the statement that its sources do not contain. */
 export function unsupported(statement: string, records: SourceRecord[]): string[] {
@@ -135,6 +135,7 @@ export function unsupported(statement: string, records: SourceRecord[]): string[
   let rest = original.replace(DATE, (match, ...g: (string | undefined)[]) => {
     const [isoYear, isoMonth, isoDay, from1, day1, month1, year1, month2, from2, day2, year2] = g;
     const name = month1 ?? month2;
+    if (name === "may") return match; // the verb, as in "room 12 may leave"
     const monthNo = isoMonth ? Number(isoMonth) : MONTHS.findIndex((m) => m.slice(0, 3).toLowerCase() === name!.slice(0, 3).toLowerCase()) + 1;
     const year = isoYear ?? year1 ?? year2;
     const days = [isoDay, from1, day1, from2, day2].filter((d) => d !== undefined);
@@ -162,11 +163,25 @@ export function unsupported(statement: string, records: SourceRecord[]): string[
 
   // Mid-sentence capitals are names, weekdays or months. All-capital words are abbreviations.
   const checked = found.join(" ").toLowerCase();
-  for (const m of original.matchAll(/(?<=[\p{L}\p{N},;)'"’”][ -]|[("'“‘])\p{Lu}\p{Ll}+/gu)) {
+  for (const m of original.matchAll(/(?<=[\p{L}\p{N},;)'"’”][ -]|[("'“‘])\p{Lu}\p{Ll}[\p{L}\p{M}]*/gu)) {
     const word = m[0].toLowerCase();
     if (!NEUTRAL.has(word) && !known.words.has(word) && !checked.includes(word)) found.push(m[0]);
   }
   return [...new Set(found)];
+}
+
+const TOMORROW = /\btomorrow\b|\bbesok\b|明天|明早|明日/iu;
+
+/** "This morning" or "today" in a statement whose source only says "tomorrow": the manager would read the wrong day. It is
+ * correct only for an entry written before midnight in the latest shift. */
+export function movedTomorrow(statement: string, cited: SourceRecord[], latestMorning: string): string[] {
+  const source = cited.map((r) => r.text).join("\n");
+  const moved = cited.some(
+    (r) => TOMORROW.test(r.text) && !(r.morning === latestMorning && (r.timestamp?.slice(11, 16) ?? "") >= "07:00"),
+  );
+  if (!moved || /今天|今早|今晨|hari ini|pagi ini/i.test(source)) return [];
+  const found = statement.toLowerCase().match(/\bthis morning\b|\btoday\b/g) ?? [];
+  return found.filter((phrase) => !source.toLowerCase().includes(phrase));
 }
 
 /**
@@ -174,7 +189,7 @@ export function unsupported(statement: string, records: SourceRecord[]): string[
  * either of two days. Code flags this, so it does not depend on the model noticing.
  */
 export function ambiguousTomorrow(records: SourceRecord[]): string | null {
-  const record = records.findLast((r) => /\btomorrow\b|\bbesok\b|明天|明早|明日/iu.test(r.text));
+  const record = records.findLast((r) => TOMORROW.test(r.text));
   if (!record) return null;
   const written = record.timestamp?.slice(0, 16).replace("T", " ");
   if (written && written.slice(11) >= "07:00") return null;
@@ -222,12 +237,14 @@ export function checkAnswer(value: unknown, records: SourceRecord[]): CheckResul
     });
 
     const cited = refs.map((id) => byId.get(id)!);
+    const latestMorning = records.reduce((max, r) => ((r.morning ?? "") > max ? r.morning! : max), "");
     const citedText = cited.map((r) => `${r.guest ?? ""}\n${r.text}`).join("\n");
     const missing = (statement: string) => [
       ...unsupported(statement, cited),
       ...[...guests].filter((g) => mentionsName(statement, g) && !mentionsName(citedText, g)),
     ];
-    const inText = missing(thread.text);
+    // Only the text states facts; a suggested action may well be for this morning.
+    const inText = [...missing(thread.text), ...movedTomorrow(thread.text, cited, latestMorning)];
     const inAction = missing(thread.action ?? "");
     const inFlags = thread.flags.map(missing);
     const all = new Set([...inText, ...inAction, ...inFlags.flat()]);

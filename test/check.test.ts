@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ambiguousTomorrow, mentionsName, unsupported } from "../src/check.ts";
+import { ambiguousTomorrow, mentionsName, movedTomorrow, unsupported } from "../src/check.ts";
 import { parseRequest } from "../src/input.ts";
 import { collectRecords } from "../src/records.ts";
 
 /** Words the check rejects in a statement citing one event. */
-function rejected(statement: string, description: string, extra: object = {}) {
+function rejected(statement: string, description: string, extra: object = {}, morningDate = "2026-05-30") {
   const event = { id: "e", timestamp: "2026-05-30T00:45:00+08:00", description, room: "309", ...extra };
-  const body = { hotel: { id: "h", name: "H", timezone: "+08:00" }, events: [event], proseText: "", morningDate: "2026-05-30" };
+  const body = { hotel: { id: "h", name: "H", timezone: "+08:00" }, events: [event], proseText: "", morningDate };
   return unsupported(statement, collectRecords(parseRequest(body)).records);
 }
 
@@ -65,3 +65,36 @@ test("flags a tomorrow that could mean either of two days", () => {
   assert.equal(flag("2026-05-29T23:30:00+08:00", "Checks out tomorrow"), null);
   assert.equal(flag("2026-05-30T00:45:00+08:00", "Checks out Sunday"), null);
 });
+
+test("reads names with inner capitals whole", () => {
+  const text = "Mr McDonald asked by WhatsApp";
+  assert.deepEqual(rejected("Guest Mr McDonald asked by WhatsApp", text), []);
+  assert.deepEqual(rejected("Guest Mr McArthur asked by WhatsApp", text), ["McArthur"]);
+});
+
+test("the verb may is not a month", () => {
+  const september = [{ timestamp: "2026-09-10T01:00:00+08:00" }, "2026-09-10"] as const;
+  assert.deepEqual(rejected("The guest in room 12 may leave early", "Room 12 wants to leave early", ...september), []);
+  assert.deepEqual(rejected("The guest leaves on 12 May", "Room 12 wants to leave early", ...september), ["12 May"]);
+});
+
+test("reads times written with a dot", () => {
+  assert.deepEqual(rejected("Called at 11:30 pm", "Called at 11.30pm"), []);
+  assert.deepEqual(rejected("Called at 6 pm", "Called at 11.30pm"), ["6 pm"]);
+});
+
+test("a tomorrow in the source is not moved to the wrong morning", () => {
+  const moved = (statement: string, text: string, timestamp: string | null = "2026-05-28T03:00:00+08:00", morning = "2026-05-28") =>
+    movedTomorrow(statement, [{ id: "e", source: "event", morning, timestamp, type: null, room: null, guest: null, status: null, text, context: false }], "2026-05-29");
+  assert.deepEqual(moved("Guest must check out early this morning.", "明天一早要退房", null), ["this morning"]);
+  assert.deepEqual(moved("Guest leaves today.", "Checks out tomorrow"), ["today"]);
+  assert.deepEqual(moved('Guest leaves "tomorrow morning".', "Checks out tomorrow"), []);
+  assert.deepEqual(moved("Repair is due this morning.", "Vendor comes this morning, or tomorrow"), []);
+  assert.deepEqual(moved("Repair is due today.", "今天修理，明天再检查"), []);
+  assert.deepEqual(moved("Leak seen this morning.", "Leak in corridor"), []);
+  // Written at 23:00 in the shift that just ended, "tomorrow" is this morning; a night earlier it is not.
+  assert.deepEqual(moved("Guest leaves this morning.", "Leaves tomorrow", "2026-05-28T23:00:00+08:00", "2026-05-29"), []);
+  assert.deepEqual(moved("Guest leaves this morning.", "Leaves tomorrow", "2026-05-27T23:00:00+08:00"), ["this morning"]);
+});
+
+test("WiFi is not a name", () => assert.deepEqual(rejected("Guest says the WiFi is down", "网络断了"), []));

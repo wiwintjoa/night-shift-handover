@@ -74,8 +74,8 @@ Each step ends with passing tests and a commit approved by the owner.
 ## Deliverables
 
 - [ ] GitHub repo with full history, pushed and readable by the reviewers
-- [ ] Deployed browser URL and API URL
-- [ ] Sample `curl` command
+- [x] Deployed browser URL and API URL (in `README.md`)
+- [x] Sample `curl` command (in `README.md`, tested against the live API)
 - [x] `CLAUDE.md`
 - [ ] `DECISIONS.md` (started; unfinished parts are marked in italics)
 - [ ] One AI conversation export

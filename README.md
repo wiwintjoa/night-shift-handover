@@ -4,9 +4,33 @@ Turns a hotel's structured front-desk events and free-text night logs into a han
 
 Built for the Vouch full stack assessment. The requirements are in [BRIEF.md](BRIEF.md).
 
-## Status
+## Live
 
-In progress. Input validation, shift filtering, log splitting, the model step, the grounding checks, `POST /handover` and the browser view work. The real model has been run on the supplied data. Nothing is deployed yet. [PLAN.md](PLAN.md) has the build order.
+- Browser view: https://night-shift-handover-sigma.vercel.app (for example [30 May](https://night-shift-handover-sigma.vercel.app/?morning=2026-05-30))
+- API: `POST https://night-shift-handover-sigma.vercel.app/handover`
+
+A new handover takes from under a minute to about three and a half minutes, because it uses free models. Repeating the same request is quicker while the server stays awake. This small request shows an issue carried across two nights:
+
+```sh
+curl -X POST https://night-shift-handover-sigma.vercel.app/handover \
+  -H 'content-type: application/json' \
+  -d '{
+    "hotel": { "id": "demo", "name": "Demo Hotel", "timezone": "+08:00" },
+    "events": [
+      { "id": "e1", "timestamp": "2026-05-28T01:10:00+08:00", "type": "maintenance", "room": "12", "guest": null, "description": "Shower leaking. Plumber needed.", "status": "unresolved" },
+      { "id": "e2", "timestamp": "2026-05-29T02:00:00+08:00", "type": "maintenance", "room": "12", "guest": null, "description": "Plumber fixed the shower. No more leak.", "status": "resolved" }
+    ],
+    "proseText": "",
+    "morningDate": "2026-05-29"
+  }'
+```
+
+To send the full sample data from this repository instead:
+
+```sh
+node -e 'const fs=require("fs");const {hotel,events}=JSON.parse(fs.readFileSync("data/events.json"));console.log(JSON.stringify({hotel,events,proseText:fs.readFileSync("data/night-logs.md","utf8"),morningDate:"2026-05-30"}))' |
+  curl -X POST https://night-shift-handover-sigma.vercel.app/handover -H 'content-type: application/json' --data-binary @-
+```
 
 ## Tech stack
 
@@ -17,7 +41,7 @@ In progress. Input validation, shift filtering, log splitting, the model step, t
 | HTTP server | Hono | In use |
 | Model | Gemini API on its free tier, behind a small interface so tests can use a fake | In use |
 | Browser view | React and Tailwind CSS, built with Vite | In use |
-| Hosting | Vercel, running the container in `Dockerfile.vercel` | Prepared, not deployed |
+| Hosting | Vercel, running the container in `Dockerfile.vercel` | In use |
 
 ## Folder structure
 
@@ -79,7 +103,7 @@ docker build -f Dockerfile.vercel -t handover .
 docker run --rm -p 8080:80 --env-file .env -e PORT=80 handover
 ```
 
-To deploy, sign in with `npx vercel login`, link the project with `npx vercel link`, add the key with `npx vercel env add GEMINI_API_KEY production`, then run `npx vercel deploy --prod`.
+To deploy, sign in with `npx vercel login`, link the project with `npx vercel link`, set its type with `npx vercel project update --framework container` (otherwise only the static page may be published, without the API), add the key with `npx vercel env add GEMINI_API_KEY production`, then run `npx vercel deploy --prod`.
 
 ## Run the tests
 
