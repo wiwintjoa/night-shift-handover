@@ -6,7 +6,7 @@ import { InputError, parseRequest, type HandoverRequest } from "./input.ts";
 import { PRIORITIES, type Model } from "./model.ts";
 import { isCalendarDate } from "./time.ts";
 
-/** Over ten times the sample week. Every accepted byte is paid for as model input. */
+/** Over ten times the sample week. Every accepted byte uses up the model's free limit. */
 const MAX_BODY_BYTES = 200_000;
 const MAX_CACHED = 50;
 

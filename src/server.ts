@@ -1,10 +1,10 @@
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { createApp } from "./app.ts";
-import { claudeModel } from "./claude.ts";
+import { geminiModel } from "./gemini.ts";
 
 const port = Number(process.env.PORT ?? 3000);
-const app = createApp({ model: claudeModel() });
+const app = createApp({ model: geminiModel({ apiKey: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL || undefined }) });
 // The browser view, once `npm run build` has created it.
 app.use(
   serveStatic({

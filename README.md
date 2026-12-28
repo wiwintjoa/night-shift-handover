@@ -15,7 +15,7 @@ In progress. Input validation, shift filtering, log splitting, the model step an
 | Language | TypeScript, run directly by Node.js 22.18+ | In use |
 | Tests | Node's built-in test runner; Vitest for the browser view | In use |
 | HTTP server | Hono | In use |
-| Model | Claude API, behind a small interface so tests can use a fake | Written, not yet run against the API |
+| Model | Gemini API on its free tier, behind a small interface so tests can use a fake | Written, not yet run against the API |
 | Browser view | React and Tailwind CSS, built with Vite | In use |
 | Hosting | Vercel, running the container in `Dockerfile.vercel` | Prepared, not deployed |
 
@@ -31,7 +31,7 @@ src/
   model.ts       Prompt, answer schema and model interface
   check.ts       Checks the model's answer against its sources
   handover.ts    Runs the pipeline and derives each item's state
-  claude.ts      Calls the Claude API
+  gemini.ts      Calls the Gemini API
   app.ts         HTTP routes, caching, error responses and logging
   server.ts      Starts the server
 web/
@@ -60,7 +60,7 @@ Each request writes one JSON line with the hotel, morning, outcome, duration, nu
 
 ## Run it
 
-Copy `.env.example` to `.env`, add an Anthropic API key, then:
+Copy `.env.example` to `.env` and add a free Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey). No payment card is needed as long as its project has no billing account. Then:
 
 ```sh
 npm install
@@ -79,7 +79,7 @@ docker build -f Dockerfile.vercel -t handover .
 docker run --rm -p 8080:80 --env-file .env -e PORT=80 handover
 ```
 
-To deploy, sign in with `npx vercel login`, link the project with `npx vercel link`, add the key with `npx vercel env add ANTHROPIC_API_KEY production`, then run `npx vercel deploy --prod`.
+To deploy, sign in with `npx vercel login`, link the project with `npx vercel link`, add the key with `npx vercel env add GEMINI_API_KEY production`, then run `npx vercel deploy --prod`.
 
 ## Run the tests
 

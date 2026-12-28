@@ -22,13 +22,14 @@ Main tradeoffs:
 | Check numbers, dates and names, not meaning | Catches the costliest inventions, such as amounts and rooms, without a second model | A wrong claim in ordinary words can pass, so sources stay one click away |
 | Show the original entry when wording fails the check | The manager still gets the fact | That item is less readable |
 | Fail with `502` when the structure is wrong | A missing handover is safer than a misleading one | The manager has to retry |
+| Gemini's free tier instead of a paid model | A public URL without login cannot run up a bill | A shared daily limit can be used up, and Google may use the text to improve its products, so it is not suitable for real guest data |
 | Cache in memory only | Repeated requests agree, with nothing to operate | Lost on restart; not shared between instances |
 | Deploy one container instead of a split frontend and API | The tested server is exactly what runs online, on any host | Vercel's container support is in beta, and a first request after a quiet period is slower |
 
 Skipped on purpose:
 
 - **Database and saved handovers:** each request carries its full input, so none is needed yet.
-- **Login and rate limits:** needed before real guest data is used. Until then, the public URL can spend API credit, so request size is limited to 200 KB and the API key should have a low spending limit.
+- **Login and rate limits:** needed before real guest data is used. Until then, anyone with the URL can use up the free daily limit. Requests are limited to 200 KB, and the key's project has no billing account, so nothing can be charged.
 - **Choosing a hotel or uploading data in the browser:** the page shows the supplied sample; other feeds go through the API.
 - **Visual polish:** the page is plain, and only urgency and doubts stand out.
 

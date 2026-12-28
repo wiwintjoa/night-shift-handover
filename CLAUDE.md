@@ -21,7 +21,7 @@ Node 22.18+ runs the TypeScript directly, so the server has no build step. Use `
 - `src/model.ts` holds the prompt, the answer schema and the `Model` interface.
 - `src/check.ts` checks a model answer against its sources.
 - `src/handover.ts` runs the pipeline: collect, ask, check, retry, derive `state`.
-- `src/claude.ts` calls the Claude API. Tests use a fake model instead.
+- `src/gemini.ts` calls the Gemini API on its free tier. Tests use a fake model instead.
 - `src/app.ts` holds the routes, cache, error responses and logging; `src/server.ts` starts it and serves `dist/`.
 - `web/` holds the React browser view. It may import types from `src/`, but at runtime only `src/time.ts`.
 
