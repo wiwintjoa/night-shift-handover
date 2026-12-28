@@ -7,7 +7,7 @@ All times are UTC+08:00. Budget: 2 hours of focused work in one sitting.
 | | Date | Time | Evidence |
 |---|---|---|---|
 | Start | 2026-12-28 | 14:52 | Initial commit `1da264a` at 14:52:42 |
-| Stop | | | |
+| Stop | 2026-12-28 | 16:42 | The last commit, which adds this line |
 
 ## What I built and what I skipped
 
@@ -37,7 +37,7 @@ Known limits:
 
 - The hotel timezone must be an offset such as `+08:00`, as in the supplied data. Names such as `Asia/Singapore` are rejected with a clear message.
 - A handover of the sample data took between 33 seconds and 3 minutes 17 seconds on the free models. Two are configured, because each was overloaded at some point during testing; the second one notices fewer contradictions.
-- Wording and priority can differ between runs, for example whether the room 226 damage is `act` or `pending`. States come from code, but depend on how the model labels each record.
+- Wording and priority can differ between runs, for example whether the room 226 damage is `act` or `pending`. States come from code, but depend on how the model labels each record. In both live runs for 29 May, the backup model labelled the disputed 312 charge so that it came out as `still_open`; the expected state is `new_tonight`, which the main model gave in local runs. The item is still shown as urgent.
 - The "tomorrow" flag knows English, Chinese and Indonesian. In other languages it depends on the model.
 - Night-log headings with dates like `27/05/2026` are ambiguous, so their entries are kept but flagged as undated.
 
@@ -74,7 +74,7 @@ Limits: the wording check covers numbers and names, not meaning. A wrong claim m
 - **Result:** the claim was false. Headings and opening quotes were dropped without a warning. The new test failed before the fix and passes after it.
 - **Commit:** `291453a`. The mistake was found before the first commit of that file, so only the fixed version is in the history.
 
-*Where AI helped most: to write at the end.*
+**Where AI helped most:** brainstorming, getting the detailed requirements clear and creating the development plan. We could discuss freely with it and shape our decisions.
 
 ## Hours 3–6
 
@@ -86,4 +86,4 @@ Limits: the wording check covers numbers and names, not meaning. A wrong claim m
 
 ## One thing that surprised me
 
-*To write at the end, by the owner.*
+I was surprised that we could create something in so little time and with a good result.

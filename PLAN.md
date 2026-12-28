@@ -73,11 +73,11 @@ Each step ends with passing tests and a commit approved by the owner.
 
 ## Deliverables
 
-- [ ] GitHub repo with full history, pushed and readable by the reviewers
+- [x] GitHub repo with full history, public
 - [x] Deployed browser URL and API URL (in `README.md`)
 - [x] Sample `curl` command (in `README.md`, tested against the live API)
 - [x] `CLAUDE.md`
-- [ ] `DECISIONS.md` (started; unfinished parts are marked in italics)
+- [x] `DECISIONS.md`
 - [ ] One AI conversation export
-- [ ] Stop time recorded
+- [x] Stop time recorded
 - [ ] Everything sent to the address in `BRIEF.md`
