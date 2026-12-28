@@ -1,6 +1,6 @@
 import type { HandoverRequest, HotelEvent } from "./input.ts";
 import { splitProse } from "./prose.ts";
-import { morningOf, shiftEnd } from "./time.ts";
+import { morningOf, shiftEnd, toLocal } from "./time.ts";
 
 /** One source entry in a common shape, whichever format it arrived in. */
 export interface SourceRecord {
@@ -8,6 +8,7 @@ export interface SourceRecord {
   source: "event" | "prose";
   /** Morning of the shift it belongs to; null for prose without a readable date. */
   morning: string | null;
+  /** In the hotel's local time, whatever offset it arrived with. */
   timestamp: string | null;
   type: string | null;
   room: string | null;
@@ -15,6 +16,8 @@ export interface SourceRecord {
   status: string | null;
   /** Original description or exact prose excerpt. */
   text: string;
+  /** A title or date heading rather than a log entry. */
+  context: boolean;
 }
 
 const contentOf = (e: HotelEvent) => JSON.stringify([e.time, e.type, e.room, e.guest, e.status, e.description]);
@@ -48,12 +51,12 @@ export function collectRecords(request: HandoverRequest): { records: SourceRecor
     contents.add(contentOf(event));
     const id = uniqueId(event.id);
     if (contents.size > 1) warnings.push(`Event ID ${event.id} is used by different entries; one is shown as ${id}.`);
-    const { timestamp, type, room, guest, status, description } = event;
+    const { type, room, guest, status, description } = event;
     dated.push({
       order: event.time,
       record: {
         id, source: "event", morning: morningOf(event.time, hotel.timezone),
-        timestamp, type, room, guest, status, text: description,
+        timestamp: toLocal(event.time, hotel.timezone), type, room, guest, status, text: description, context: false,
       },
     });
   }
@@ -72,7 +75,7 @@ export function collectRecords(request: HandoverRequest): { records: SourceRecor
       order: morning ? shiftEnd(morning, hotel.timezone) : Infinity,
       record: {
         id: uniqueId(`prose_${night}_${String(n).padStart(2, "0")}`), source: "prose", morning,
-        timestamp: null, type: null, room: null, guest: null, status: null, text,
+        timestamp: null, type: null, room: null, guest: null, status: null, text, context,
       },
     });
   }

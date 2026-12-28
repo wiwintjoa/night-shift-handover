@@ -23,6 +23,12 @@ export function addDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
 }
 
+/** The same instant written in the hotel's local time. */
+export function toLocal(time: number, offset: string): string {
+  const shift = Date.parse("1970-01-01T00:00:00Z") - Date.parse(`1970-01-01T00:00:00${offset}`);
+  return new Date(time + shift).toISOString().slice(0, 19) + offset;
+}
+
 /** The instant a shift ends: 07:00 on that morning in the hotel's timezone. */
 export function shiftEnd(morning: string, offset: string): number {
   return Date.parse(`${morning}T${SHIFT_END}${offset}`);

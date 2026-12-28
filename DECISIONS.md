@@ -30,7 +30,17 @@ In place now:
 - Later entries are removed before a model sees the input, so they cannot leak into an earlier morning.
 - Undated text, contradictory headings, duplicate or conflicting event IDs, empty feeds and nights without entries all produce warnings.
 
-*To add with step 3: how the model's output is checked and rejected.*
+The model groups records and words the items. Its answer is untrusted until code has checked it:
+
+- Every source record must be in a thread. Only prose, such as a greeting, may be listed as "not an item", and that list is returned too, so nothing disappears silently.
+- An event marked `unresolved` or `pending` cannot end up closed, so text inside a log cannot talk the model into hiding it.
+- A closed issue cannot carry an urgent priority.
+- Every number, known guest name, weekday and month in the text, suggested action and flags must appear in the cited sources. So must other capitalised words in the middle of a sentence.
+- Date and time numbers count only as dates and times: an entry logged at 00:45 does not support "SGD 45".
+- A failed check or model call gets one retry. If no answer has a correct structure, generation fails. If only some wording is unsupported, that part is replaced by the original source text or left out, with a flag.
+- Prose has no exact time, so its order among events of the same shift is the model's judgment.
+
+Limits: the wording check covers numbers and names, not meaning. A wrong claim made only of ordinary words, or a name at the start of a sentence, can pass. The visible source behind each item is the backstop.
 
 ## AI use, and one claim I verified
 

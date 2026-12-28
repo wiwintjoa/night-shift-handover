@@ -15,6 +15,10 @@ Node 22.18+ runs the TypeScript directly, so there is no build step. Use `.ts` i
 - `src/time.ts` does strict date parsing and shift boundaries.
 - `src/prose.ts` splits the free-text log into exact excerpts, dated by heading. It keeps all text, including headings; `context` marks titles and date headings.
 - `src/records.ts` merges both formats, drops anything after the cutoff and collects warnings.
+- `src/model.ts` holds the prompt, the answer schema and the `Model` interface.
+- `src/check.ts` checks a model answer against its sources.
+- `src/handover.ts` runs the pipeline: collect, ask, check, retry, derive `state`.
+- `src/claude.ts` calls the Claude API. Tests use a fake model instead.
 
 `PLAN.md` lists the parts not built yet.
 
@@ -32,10 +36,18 @@ Node 22.18+ runs the TypeScript directly, so there is no build step. Use `.ts` i
 - `status` is evidence, not truth: a `resolved` entry can still need action.
 - Do not hard-code rooms, names or IDs from the sample; unseen input will be used. Sample values belong only in tests.
 - Never use `Date.parse` to validate dates: it turns 30 February into 2 March.
-- Render source text in the browser with `textContent`, never `innerHTML`.
+- The browser view uses React and Tailwind CSS. Render source text as plain React text, never with `dangerouslySetInnerHTML`.
+
+## Before every commit or pull request
+
+These steps are required, in this order, every time:
+
+1. **Tests pass.** Run `npm test` and `npm run typecheck`. If anything fails, do not commit or open a pull request.
+2. **Code review is done.** Review the full change with `/code-review`, fix the real problems, then repeat step 1.
+3. **The owner says yes.** Show the files, the commit message, and the test and review results, then wait. A yes covers only the commits or pull request it was asked for.
 
 ## Working here
 
-- Write the test first, and run the tests and type check before proposing a commit.
-- Ask the owner before every commit. Do not squash or rewrite history; it is part of the deliverable.
+- Write the test first.
+- Do not squash or rewrite history; it is part of the deliverable.
 - Never commit secrets. Keys go in `.env`, which is git-ignored.

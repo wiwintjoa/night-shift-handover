@@ -9,7 +9,7 @@ Goal: `POST /handover` plus a small browser view. Every statement traces to a so
 3. **Filter by time (code).** Drop everything after 07:00 on the requested morning, in the hotel's timezone, before the model sees anything.
 4. **Group into threads (model).** The model receives the remaining records as untrusted data. It returns threads with text, priority and flags, and labels what each source does to its thread: `opens`, `updates` or `resolves`.
 5. **Set `state` (code).** Replay those labels in time order (see below).
-6. **Check (code).** Every ref exists, every input record is in a thread or explicitly listed as not an item, and rooms, amounts and names in the text appear in the cited sources. Retry once with the errors, then return `502`.
+6. **Check (code).** Every ref exists, every input record is in a thread or explicitly listed as not an item, and rooms, amounts and names in the text appear in the cited sources. Retry once with the errors. After that, wrong structure returns `502`; unsupported wording is replaced by the original source text and flagged.
 7. **Log (code).** JSON lines with request ID, hotel, morning, stage, counts and rejection reasons.
 
 Identical input is cached by hash so repeated requests agree while the instance is alive.
@@ -54,7 +54,7 @@ Each step ends with passing tests and a commit approved by the owner.
 3. Model step and grounding checks, tested with a fake model
 4. `POST /handover`, logging and failure handling
 5. Real-model run for 29 and 30 May, compared with the expected results
-6. Browser view: morning picker, source inspection, loading, error and retry
+6. Browser view in React and Tailwind CSS: morning picker, source inspection, loading, error and retry
 7. Deploy and test with `curl`
 8. `CLAUDE.md` (started early), `DECISIONS.md`, `README.md` and stop time
 
@@ -68,7 +68,7 @@ Each step ends with passing tests and a commit approved by the owner.
 - The breakfast complaint (logged 02:15 about a 6am opening) flags the odd timing.
 - The 230 deposit waiver is not turned into a collection task.
 - The note in evt_0026 changes nothing else and creates no credit.
-- An invented ref, room or amount is rejected; a model failure returns `502`.
+- An invented ref is rejected; an invented room, amount or name never reaches the manager; a model failure returns `502`.
 - HTML in source text is displayed as text.
 
 ## Deliverables
