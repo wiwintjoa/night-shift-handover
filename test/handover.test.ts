@@ -22,7 +22,7 @@ function fake(...answers: unknown[]) {
     prompts.push(user);
     const answer = answers[Math.min(prompts.length, answers.length) - 1];
     if (answer instanceof Error) throw answer;
-    return answer;
+    return { value: answer, model: "fake" };
   };
   return { model, prompts };
 }
@@ -84,6 +84,7 @@ test("the model never sees entries after the cutoff", async () => {
   const { model, prompts } = fake(answer([thread("Room 312 no-show", [["a", "opens"]])]));
   await generateHandover(request(noShow, "2026-05-27"), model);
   assert.ok(!prompts[0]!.includes("disputes"));
+  assert.ok(prompts[0]!.includes('"2026-05-27 02:30"') && !prompts[0]!.includes("+08:00"));
 });
 
 const one = [event("x", T("30", "00:45"), "Room 309 deposit SGD 100 not collected", "unresolved", { guest: "Jay Suthar" }),

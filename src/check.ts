@@ -169,6 +169,20 @@ export function unsupported(statement: string, records: SourceRecord[]): string[
   return [...new Set(found)];
 }
 
+/**
+ * An open issue whose latest mention of "tomorrow" was written after midnight, or at an unknown time, may mean
+ * either of two days. Code flags this, so it does not depend on the model noticing.
+ */
+export function ambiguousTomorrow(records: SourceRecord[]): string | null {
+  const record = records.findLast((r) => /\btomorrow\b|\bbesok\b|明天|明早|明日/iu.test(r.text));
+  if (!record) return null;
+  const written = record.timestamp?.slice(0, 16).replace("T", " ");
+  if (written && written.slice(11) >= "07:00") return null;
+  return written
+    ? `"Tomorrow" was written at ${written}, after midnight, so it could mean that day or the next. Confirm the date.`
+    : `"Tomorrow" was written in the night log for the shift ending ${record.morning ?? "on an unknown date"}, without a time. Confirm the date.`;
+}
+
 /** Whole-word match, so "Ian" is not found in "technician". Scripts without spaces match anywhere. */
 export function mentionsName(text: string, name: string): boolean {
   const literal = name.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

@@ -10,9 +10,10 @@ const body = (change: object = {}) => ({
   morningDate: "2026-05-30",
   ...change,
 });
+const as = (value: unknown) => ({ value, model: "fake" });
 const good = { threads: [{ text: "Tap broken", action: null, priority: "pending", flags: [], entries: [{ id: "x", effect: "opens" }] }], notItems: [] };
 
-function setup(model: Model = async () => good) {
+function setup(model: Model = async () => as(good)) {
   const logs: LogEntry[] = [];
   let calls = 0;
   const app = createApp({ model: (p) => (calls++, model(p)), log: (e) => logs.push(e) });
@@ -96,9 +97,20 @@ test("the same input is generated once, even when requested at the same time", a
   assert.equal(calls(), 2);
 });
 
+test("tells the model when the previous attempt got no answer", async () => {
+  const seen: unknown[] = [];
+  const { post } = setup(async ({ afterFailure }) => {
+    seen.push(afterFailure);
+    if (seen.length === 1) throw new Error("timeout");
+    return as(good);
+  });
+  assert.equal((await post(body())).status, 200);
+  assert.deepEqual(seen, [false, true]);
+});
+
 test("a failure is not cached", async () => {
   let fail = true;
-  const { post } = setup(async () => { if (fail) throw new Error("down"); return good; });
+  const { post } = setup(async () => { if (fail) throw new Error("down"); return as(good); });
   assert.equal((await post(body())).status, 502);
   fail = false;
   assert.equal((await post(body())).status, 200);
@@ -132,7 +144,7 @@ test("a body that breaks off or is not UTF-8 is a logged 400", async () => {
 
 test("a partly unverified handover is not cached", async () => {
   let text = "Costs SGD 999";
-  const { post, logs } = setup(async () => ({ ...good, threads: [{ ...good.threads[0], text }] }));
+  const { post, logs } = setup(async () => as({ ...good, threads: [{ ...good.threads[0], text }] }));
   assert.equal((await post(body())).json.items[0].text, "Tap broken, says Ann");
   assert.equal(logs[0]?.unverifiedItems, 1);
   text = "Tap broken";

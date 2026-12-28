@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mentionsName, unsupported } from "../src/check.ts";
+import { ambiguousTomorrow, mentionsName, unsupported } from "../src/check.ts";
 import { parseRequest } from "../src/input.ts";
 import { collectRecords } from "../src/records.ts";
 
@@ -55,4 +55,13 @@ test("matches guest names as whole words, in any script", () => {
   assert.equal(mentionsName("Call a technician", "Ian"), false);
   assert.equal(mentionsName("Ask Ian.", "Ian"), true);
   assert.equal(mentionsName("王伟说空调坏了", "王伟"), true);
+});
+
+test("flags a tomorrow that could mean either of two days", () => {
+  const flag = (timestamp: string | null, text: string) =>
+    ambiguousTomorrow([{ id: "e", source: "event", morning: "2026-05-30", timestamp, type: null, room: null, guest: null, status: null, text, context: false }]);
+  assert.match(flag("2026-05-30T00:45:00+08:00", "Checks out tomorrow morning")!, /2026-05-30 00:45/);
+  assert.match(flag(null, "明天一早要退房")!, /shift ending 2026-05-30/);
+  assert.equal(flag("2026-05-29T23:30:00+08:00", "Checks out tomorrow"), null);
+  assert.equal(flag("2026-05-30T00:45:00+08:00", "Checks out Sunday"), null);
 });

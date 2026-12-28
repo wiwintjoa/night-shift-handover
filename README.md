@@ -6,7 +6,7 @@ Built for the Vouch full stack assessment. The requirements are in [BRIEF.md](BR
 
 ## Status
 
-In progress. Input validation, shift filtering, log splitting, the model step and the grounding checks are written and tested with a fake model. The real model has not been run yet. `POST /handover` and the browser view work with the fake model. Nothing is deployed yet. [PLAN.md](PLAN.md) has the build order.
+In progress. Input validation, shift filtering, log splitting, the model step, the grounding checks, `POST /handover` and the browser view work. The real model has been run on the supplied data. Nothing is deployed yet. [PLAN.md](PLAN.md) has the build order.
 
 ## Tech stack
 
@@ -15,7 +15,7 @@ In progress. Input validation, shift filtering, log splitting, the model step an
 | Language | TypeScript, run directly by Node.js 22.18+ | In use |
 | Tests | Node's built-in test runner; Vitest for the browser view | In use |
 | HTTP server | Hono | In use |
-| Model | Gemini API on its free tier, behind a small interface so tests can use a fake | Written, not yet run against the API |
+| Model | Gemini API on its free tier, behind a small interface so tests can use a fake | In use |
 | Browser view | React and Tailwind CSS, built with Vite | In use |
 | Hosting | Vercel, running the container in `Dockerfile.vercel` | Prepared, not deployed |
 
@@ -56,7 +56,7 @@ Errors have the form `{ "error": { "code", "message" }, "requestId" }`. Beyond t
 
 ## Logs
 
-Each request writes one JSON line with the hotel, morning, outcome, duration, number of attempts and the reason for any problem. To investigate a bad handover, take `x-request-id` from the response and search for that `requestId`. `issues` lists each failed check with the record IDs involved. Guest names and log text are never written.
+Each request writes one JSON line with the hotel, morning, outcome, duration, number of attempts and the reason for any problem. To investigate a bad handover, take `x-request-id` from the response and search for that `requestId`. `models` names the model behind each attempt, and `issues` lists each failed check with the record IDs involved. Guest names and log text are never written.
 
 ## Run it
 

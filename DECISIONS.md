@@ -36,6 +36,9 @@ Skipped on purpose:
 Known limits:
 
 - The hotel timezone must be an offset such as `+08:00`, as in the supplied data. Names such as `Asia/Singapore` are rejected with a clear message.
+- A handover took between 33 seconds and nearly 3 minutes on the free models. Two are configured, because each was overloaded at some point during testing; the second one notices fewer contradictions.
+- Wording and priority can differ between runs, for example whether the room 226 damage is `act` or `pending`. States come from code, but depend on how the model labels each record.
+- The "tomorrow" flag knows English, Chinese and Indonesian. In other languages it depends on the model.
 - Night-log headings with dates like `27/05/2026` are ambiguous, so their entries are kept but flagged as undated.
 
 ## Reconciliation across nights
@@ -58,6 +61,7 @@ The model groups records and words the items. Its answer is untrusted until code
 - Every number, known guest name, weekday and month in the text, suggested action and flags must appear in the cited sources. So must other capitalised words in the middle of a sentence.
 - Date and time numbers count only as dates and times: an entry logged at 00:45 does not support "SGD 45".
 - A failed check or model call gets one retry. If no answer has a correct structure, generation fails. If only some wording is unsupported, that part is replaced by the original source text or left out, with a flag.
+- Code, not the model, flags every open issue where "tomorrow" was written after midnight or at an unknown time. In the first real run, one model turned room 309's "tomorrow morning" into "Saturday morning" without a flag.
 - Prose has no exact time, so its order among events of the same shift is the model's judgment.
 
 Limits: the wording check covers numbers and names, not meaning. A wrong claim made only of ordinary words, or a name at the start of a sentence, can pass. The visible source behind each item is the backstop.

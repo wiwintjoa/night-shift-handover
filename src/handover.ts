@@ -1,4 +1,4 @@
-import { checkAnswer, isOpen, type CheckResult, type Unverified } from "./check.ts";
+import { ambiguousTomorrow, checkAnswer, isOpen, type CheckResult, type Unverified } from "./check.ts";
 import type { HandoverRequest } from "./input.ts";
 import { buildPrompt, ModelError, PRIORITIES, type Answer, type Model, type Priority, type Thread } from "./model.ts";
 import { collectRecords, type SourceRecord } from "./records.ts";
@@ -30,6 +30,8 @@ export interface Handover {
 export interface Trace {
   records: number;
   attempts: number;
+  /** Which model answered each attempt that got an answer. */
+  models: string[];
   /** Items where some wording was replaced or left out because it could not be verified. */
   unverifiedItems: number;
   issues: { attempt: number; code: string; refs: string[] }[];
@@ -69,6 +71,8 @@ function toItem(thread: Thread, unverified: Unverified | undefined, byId: Map<st
   if (unverified?.text) flags.push("The summary could not be verified, so an original entry is shown.");
   if (unverified?.action || unverified?.flags.size) flags.push("A suggestion or note could not be verified and was left out; check the original entries.");
   if (sources.some((r) => r.morning === null)) flags.push("A source has no date; check which night it belongs to.");
+  const tomorrow = isOpen(thread.entries) && ambiguousTomorrow(sources);
+  if (tomorrow) flags.push(tomorrow);
   return {
     text: unverified?.text ? originalText(sources) : thread.text,
     action: unverified?.action ? null : thread.action,
@@ -86,13 +90,17 @@ const errorCode = (error: unknown) =>
 async function askModel(request: HandoverRequest, records: SourceRecord[], model: Model, trace: Trace) {
   let usable: (CheckResult & { answer: Answer }) | undefined;
   let previous: Parameters<typeof buildPrompt>[2];
+  let afterFailure = false;
   while (trace.attempts < MAX_ATTEMPTS) {
     const attempt = ++trace.attempts;
     let value: unknown;
     try {
-      value = await model(buildPrompt(request, records, previous));
+      const answer = await model({ ...buildPrompt(request, records, previous), afterFailure });
+      trace.models.push(answer.model);
+      value = answer.value;
     } catch (error) {
       trace.issues.push({ attempt, code: errorCode(error), refs: [] });
+      afterFailure = true;
       continue;
     }
     const result = checkAnswer(value, records);
@@ -108,7 +116,7 @@ async function askModel(request: HandoverRequest, records: SourceRecord[], model
 export async function generateHandover(request: HandoverRequest, model: Model): Promise<{ handover: Handover; trace: Trace }> {
   const { morningDate } = request;
   const { records, warnings } = collectRecords(request);
-  const trace: Trace = { records: records.length, attempts: 0, unverifiedItems: 0, issues: [] };
+  const trace: Trace = { records: records.length, attempts: 0, models: [], unverifiedItems: 0, issues: [] };
   const handover: Handover = { morningDate, items: [], notItems: [], sources: {}, warnings };
   if (!records.length) return { handover, trace };
 
